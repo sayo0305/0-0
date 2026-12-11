@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的小游戏合集</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 50px;
+        }
+        h1 { color: #333; }
+        .game-list {
+            display: flex;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .game-btn {
+            display: inline-block;
+            padding: 15px 30px;
+            background-color: #4CAF50;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 18px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: 0.2s;
+        }
+        .game-btn:hover {
+            background-color: #45a049;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🎮 我的小游戏大厅</h1>
+    <p>请选择你想玩的游戏：</p>
+    
+    <div class="game-list">
+        <!-- 链接指向各个文件夹里的 index.html -->
+        <a href="./game1/index.html" class="game-btn">游戏一</a>
+        <a href="./game2/index.html" class="game-btn">游戏二</a>
+        <a href="./game3/index.html" class="game-btn">游戏三</a>
+    </div>
+
+</body>
+</html>
