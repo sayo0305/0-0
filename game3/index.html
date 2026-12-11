@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>单字听辨 · 路与入</title>
+    <title>路口与入口 · 短句打地鼠</title>
     <style>
         * { box-sizing: border-box; user-select: none; font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; }
         body { min-height: 100vh; margin: 0; background-color: #f0f4f8; display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -26,8 +26,8 @@
         .speaker-btn:disabled { background: #ccc; box-shadow: 0 6px 0 #aaa; cursor: not-allowed; transform: translateY(6px); }
 
         .prompt-text {
-            text-align: center; font-size: 24px; font-weight: bold;
-            color: #d84315; margin-bottom: 20px; min-height: 36px;
+            text-align: center; font-size: 22px; font-weight: bold;
+            color: #d84315; margin-bottom: 20px; min-height: 32px;
         }
 
         .holes-grid { 
@@ -65,7 +65,7 @@
         .eye::after { content: ''; position: absolute; top: 2px; left: 2px; width: 4px; height: 4px; background: white; border-radius: 50%; }
         .nose { position: absolute; top: 36px; left: 50%; transform: translateX(-50%); width: 12px; height: 8px; background: #f48fb1; border-radius: 50%; }
         
-        .word { position: absolute; bottom: 8px; font-size: 32px; font-weight: bold; color: #424242; }
+        .word { position: absolute; bottom: 5px; font-size: 22px; font-weight: bold; color: #424242; }
 
         .controls { display: flex; justify-content: center; margin-top: 15px; }
         .btn { background: #ff7043; color: white; border: none; padding: 15px 40px; border-radius: 30px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 6px 0 #d84315; transition: 0.1s; }
@@ -88,7 +88,7 @@
         
         .result-card h2 { margin: 0 0 15px 0; font-size: 28px; color: #d84315; }
         .result-card p { font-size: 20px; color: #333; margin-bottom: 25px; line-height: 1.5; }
-        .result-card .answer-word { font-size: 48px; font-weight: bold; color: #ff7043; display: block; margin-top: 10px;}
+        .result-card .answer-word { font-size: 36px; font-weight: bold; color: #ff7043; display: block; margin-top: 10px;}
         .result-card .btn { padding: 12px 30px; font-size: 16px; }
 
         @media (max-width: 600px) {
@@ -99,7 +99,7 @@
             .eye.left { left: 10px; }
             .eye.right { right: 10px; }
             .nose { top: 30px; width: 10px; height: 6px; }
-            .word { font-size: 24px; bottom: 5px;}
+            .word { font-size: 18px; }
             .hole { margin-top: 70px; max-width: 90px;}
         }
     </style>
@@ -108,9 +108,9 @@
 
     <div class="game-container">
         <div class="header">
-            <h1>单字听辨 · 打地鼠</h1>
+            <h1>路口与入口 · 短句打地鼠</h1>
             <p class="subtitle">
-                玩法：点击小喇叭听发音，找出对应的汉字。
+                玩法：点击小喇叭听句子，找出句子中出现的词语。
             </p>
         </div>
 
@@ -122,7 +122,7 @@
         <div class="game-board" id="gameBoard">
             <div class="audio-control">
                 <button id="playSoundBtn" class="speaker-btn" disabled>
-                    🔊 点击听发音
+                    🔊 点击听句子
                 </button>
             </div>
             
@@ -145,19 +145,48 @@
     </div>
 
     <script>
-        // 词库（核心词汇 + 易混淆干扰项）
-        const TARGETS = [
-            { pinyin: 'rù', char: '入' },
-            { pinyin: 'lù', char: '路' }
+        // 1. 句子库（严格限制只出现“入口”和“路口”，扩展方位和情境）
+        const SENTENCES = [
+            { text: '入口在这里。', target: '入口' },
+            { text: '入口在那里。', target: '入口' },
+            { text: '入口在前面。', target: '入口' },
+            { text: '入口在左边。', target: '入口' },
+            { text: '入口在右边。', target: '入口' },
+            { text: '前面有个入口。', target: '入口' },
+            { text: '这个入口很近。', target: '入口' },
+            { text: '请问入口在哪？', target: '入口' },
+            { text: '他在入口等你。', target: '入口' },
+            { text: '我们从入口进。', target: '入口' },
+            { text: '路口在右边。', target: '路口' },
+            { text: '路口在左边。', target: '路口' },
+            { text: '路口在后面。', target: '路口' },
+            { text: '前面有个路口。', target: '路口' },
+            { text: '那个路口很远。', target: '路口' },
+            { text: '我们在路口见。', target: '路口' },
+            { text: '小心过路口。', target: '路口' },
+            { text: '路口不能停车。', target: '路口' }
         ];
 
-        const DISTRACTORS = [
+        // 2. 洗牌队列
+        let sentenceQueue = [];
+        function initSentenceQueue() {
+            sentenceQueue = [...SENTENCES].sort(() => Math.random() - 0.5);
+        }
+        function getNextSentence() {
+            if (sentenceQueue.length === 0) {
+                initSentenceQueue();
+            }
+            return sentenceQueue.pop();
+        }
+
+        // 3. 地鼠肚皮上的词语池（严格使用含有 r/l 的易混淆干扰词）
+        const WORDS = [
+            { char: '入口' },
+            { char: '路口' },
             { char: '热' },
             { char: '乐' },
-            { char: '人' },
-            { char: '六' },
-            { char: '入' }, // 作为干扰项出现
-            { char: '路' }  // 作为干扰项出现
+            { char: '肉' },
+            { char: '漏' }
         ];
         
         const HOLE_COUNT = 9;
@@ -166,7 +195,7 @@
         let gameActive = false;
         let turnActive = false;
         let timerInterval = null;
-        let currentTarget = null; 
+        let currentSentence = null; 
         let activeMoles = [];
 
         const gridEl = document.getElementById('grid');
@@ -181,13 +210,12 @@
         const resultMsg = document.getElementById('resultMsg');
         const nextTurnBtn = document.getElementById('nextTurnBtn');
 
-        // 播放语音
-        function speakText(text, rate = 0.8) {
+        function speakSentence(text) {
             if (!('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'zh-CN';
-            utterance.rate = rate;
+            utterance.rate = 0.85;
             const voices = window.speechSynthesis.getVoices();
             const zhVoice = voices.find(v => v.lang.includes('zh') || v.lang.includes('CN'));
             if (zhVoice) utterance.voice = zhVoice;
@@ -217,17 +245,15 @@
             clearMoles();
             resultModal.classList.remove('show');
 
-            // 随机抽取目标
-            currentTarget = TARGETS[Math.floor(Math.random() * TARGETS.length)];
+            currentSentence = getNextSentence();
 
-            promptText.textContent = "🔊 请听发音，找出对应的汉字";
+            promptText.textContent = "🔊 请听句子，找出句中的词语";
             playSoundBtn.disabled = false;
 
-            // 准备地鼠池
-            let spawnList = [{ char: currentTarget.char, isTarget: true }];
+            let spawnList = [{ char: currentSentence.target, isTarget: true }];
             
             while(spawnList.length < 6) {
-                const randomWord = DISTRACTORS[Math.floor(Math.random() * DISTRACTORS.length)];
+                const randomWord = WORDS[Math.floor(Math.random() * WORDS.length)];
                 if (!spawnList.find(w => w.char === randomWord.char)) {
                     spawnList.push({ ...randomWord, isTarget: false });
                 }
@@ -249,7 +275,7 @@
             });
             
             setTimeout(() => {
-                speakText(currentTarget.char, 0.8);
+                speakSentence(currentSentence.text);
             }, 200);
         }
 
@@ -274,26 +300,26 @@
             
             resultModal.classList.add('show');
 
-            if (moleData.char === currentTarget.char) {
+            if (moleData.char === currentSentence.target) {
                 score += 10;
                 scoreEl.textContent = score;
                 resultTitle.textContent = "✅ 答对了！";
                 resultTitle.style.color = "#4caf50";
-                resultMsg.innerHTML = `你听到了：<br><span class="answer-word">${currentTarget.char} (${currentTarget.pinyin})</span>`;
+                resultMsg.innerHTML = `这句话里是：<br><span class="answer-word">${currentSentence.target}</span>`;
             } else {
                 score = Math.max(0, score - 5);
                 scoreEl.textContent = score;
-                resultTitle.textContent = "❌ 听错了！";
+                resultTitle.textContent = "❌ 答错了！";
                 resultTitle.style.color = "#f44336";
-                resultMsg.innerHTML = `正确答案是：<br><span class="answer-word">${currentTarget.char} (${currentTarget.pinyin})</span>`;
+                resultMsg.innerHTML = `正确答案是：<br><span class="answer-word">${currentSentence.target}</span>`;
                 moleEl.classList.remove('active');
             }
 
-            speakText(currentTarget.char, 0.8);
+            speakSentence(currentSentence.text);
         }
 
         playSoundBtn.addEventListener('click', () => {
-            if (currentTarget) speakText(currentTarget.char, 0.8);
+            if (currentSentence) speakSentence(currentSentence.text);
         });
 
         nextTurnBtn.addEventListener('click', () => {
@@ -309,7 +335,12 @@
         function startGame() {
             if (gameActive) return;
             
-            speakText('开始', 0.9);
+            window.speechSynthesis.cancel();
+            const initUtter = new SpeechSynthesisUtterance('开始');
+            initUtter.lang = 'zh-CN';
+            window.speechSynthesis.speak(initUtter);
+
+            initSentenceQueue(); 
 
             score = 0;
             timeLeft = 60;
