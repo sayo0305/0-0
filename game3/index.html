@@ -3,23 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>路口与入口 · 短句打地鼠</title>
+    <title>词语配对 · 入口与路口 · 打地鼠</title>
     <style>
         * { box-sizing: border-box; user-select: none; font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; }
         body { min-height: 100vh; margin: 0; background-color: #f0f4f8; display: flex; align-items: center; justify-content: center; padding: 20px; }
         .game-container { background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); padding: 30px; max-width: 800px; width: 100%; }
-        
+
         .header { text-align: center; margin-bottom: 20px; }
         .header h1 { color: #333; margin: 0 0 10px 0; font-size: 28px; font-weight: bold; }
         .header .subtitle { color: #666; margin: 0; font-size: 15px; line-height: 1.5; }
-        
+
         .game-board { background: #e6f4d7; border: 4px solid #c8e6c9; border-radius: 16px; padding: 20px; position: relative; margin-bottom: 20px; display: flex; flex-direction: column; }
-        
-        .audio-control { text-align: center; margin-bottom: 15px; z-index: 20; }
-        
+
+        .audio-control { text-align: center; margin-bottom: 12px; z-index: 20; }
         .speaker-btn {
             background: #ff7043; color: white; border: none; border-radius: 50px;
-            padding: 15px 40px; font-size: 20px; font-weight: bold; cursor: pointer;
+            padding: 12px 32px; font-size: 18px; font-weight: bold; cursor: pointer;
             box-shadow: 0 6px 0 #d84315; display: inline-flex; align-items: center; gap: 10px; transition: 0.1s;
         }
         .speaker-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #d84315; }
@@ -27,29 +26,30 @@
 
         .prompt-text {
             text-align: center; font-size: 22px; font-weight: bold;
-            color: #d84315; margin-bottom: 20px; min-height: 32px;
+            color: #d84315; margin-bottom: 18px; min-height: 32px;
+        }
+        .prompt-text.all-correct { color: #2e7d32; }
+
+        .holes-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 15px 30px; justify-items: center; align-items: end; padding-top: 10px;
         }
 
-        .holes-grid { 
-            display: grid; grid-template-columns: repeat(3, 1fr); 
-            gap: 15px 30px; justify-items: center; align-items: end; padding-top: 10px; 
+        .hole {
+            width: 100%; max-width: 110px; aspect-ratio: 1 / 0.5;
+            background: #4a3b32; border-radius: 50%;
+            box-shadow: inset 0 12px 15px rgba(0,0,0,0.8), 0 4px 0 #2c221c;
+            position: relative; cursor: pointer; display: flex; justify-content: center; margin-top: 80px;
         }
 
-        .hole { 
-            width: 100%; max-width: 110px; aspect-ratio: 1 / 0.5; 
-            background: #4a3b32; border-radius: 50%; 
-            box-shadow: inset 0 12px 15px rgba(0,0,0,0.8), 0 4px 0 #2c221c; 
-            position: relative; cursor: pointer; display: flex; justify-content: center; margin-top: 80px; 
-        }
-
-        .mole { 
-            position: absolute; bottom: 10px; width: 80px; height: 85px; 
-            background: #9e9e9e; border-radius: 50% 50% 40% 40%; 
-            transform: translateY(100%); opacity: 0; 
-            transition: transform 0.2s ease-out, opacity 0.1s; 
+        .mole {
+            position: absolute; bottom: 10px; width: 80px; height: 85px;
+            background: #9e9e9e; border-radius: 50% 50% 40% 40%;
+            transform: translateY(100%); opacity: 0;
+            transition: transform 0.2s ease-out, opacity 0.1s;
             z-index: 10; display: flex; align-items: center; justify-content: center;
         }
-        
+
         .mole.active { transform: translateY(15px); opacity: 1; }
         .mole::before {
             content: ''; position: absolute; top: -8px; left: -10px; width: 25px; height: 25px;
@@ -64,43 +64,50 @@
         .eye.right { right: 15px; }
         .eye::after { content: ''; position: absolute; top: 2px; left: 2px; width: 4px; height: 4px; background: white; border-radius: 50%; }
         .nose { position: absolute; top: 36px; left: 50%; transform: translateX(-50%); width: 12px; height: 8px; background: #f48fb1; border-radius: 50%; }
-        
-        .word { position: absolute; bottom: 5px; font-size: 22px; font-weight: bold; color: #424242; }
+
+        .word {
+            position: absolute;
+            bottom: 6px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #424242;
+            letter-spacing: 1px;
+        }
 
         .controls { display: flex; justify-content: center; margin-top: 15px; }
         .btn { background: #ff7043; color: white; border: none; padding: 15px 40px; border-radius: 30px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 6px 0 #d84315; transition: 0.1s; }
         .btn:active { transform: translateY(6px); box-shadow: 0 0 0 #d84315; }
         .btn:disabled { background: #ccc; box-shadow: 0 6px 0 #aaa; cursor: not-allowed; transform: translateY(6px); }
-        
+
         .score-board { display: flex; justify-content: space-around; font-size: 20px; font-weight: bold; color: #333; margin-bottom: 15px; }
-        
+
         .modal-overlay {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 1000;
         }
         .modal-overlay.show { display: flex; }
-        
+
         .result-card {
             background: white; padding: 30px 40px; border-radius: 20px; text-align: center;
             box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: pop 0.3s ease-out; max-width: 90%;
         }
         @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-        
-        .result-card h2 { margin: 0 0 15px 0; font-size: 28px; color: #d84315; }
+
+        .result-card h2 { margin: 0 0 15px 0; font-size: 28px; color: #f44336; }
         .result-card p { font-size: 20px; color: #333; margin-bottom: 25px; line-height: 1.5; }
-        .result-card .answer-word { font-size: 36px; font-weight: bold; color: #ff7043; display: block; margin-top: 10px;}
+        .result-card .answer-word { font-size: 48px; font-weight: bold; color: #ff7043; display: block; margin-top: 10px; }
         .result-card .btn { padding: 12px 30px; font-size: 16px; }
 
         @media (max-width: 600px) {
             .header h1 { font-size: 22px; }
-            .speaker-btn { font-size: 18px; padding: 12px 25px; }
+            .speaker-btn { font-size: 16px; padding: 10px 24px; }
             .mole { width: 65px; height: 70px; }
             .eye { top: 16px; width: 8px; height: 10px; }
             .eye.left { left: 10px; }
             .eye.right { right: 10px; }
             .nose { top: 30px; width: 10px; height: 6px; }
-            .word { font-size: 18px; }
-            .hole { margin-top: 70px; max-width: 90px;}
+            .word { font-size: 16px; bottom: 4px; }
+            .hole { margin-top: 70px; max-width: 90px; }
         }
     </style>
 </head>
@@ -108,9 +115,9 @@
 
     <div class="game-container">
         <div class="header">
-            <h1>路口与入口 · 短句打地鼠</h1>
+            <h1>词语配对 · 打地鼠</h1>
             <p class="subtitle">
-                玩法：点击小喇叭听句子，找出句子中出现的词语。
+                玩法：点击小喇叭听目标词，把地鼠中所有相同的词全部敲完。
             </p>
         </div>
 
@@ -122,12 +129,12 @@
         <div class="game-board" id="gameBoard">
             <div class="audio-control">
                 <button id="playSoundBtn" class="speaker-btn" disabled>
-                    🔊 点击听句子
+                    🔊 点击听目标词
                 </button>
             </div>
-            
+
             <div class="prompt-text" id="promptText">请点击“开始游戏”</div>
-            
+
             <div class="holes-grid" id="grid"></div>
         </div>
 
@@ -138,65 +145,26 @@
 
     <div class="modal-overlay" id="resultModal">
         <div class="result-card">
-            <h2 id="resultTitle">正解！</h2>
+            <h2 id="resultTitle">❌ 敲错啦！</h2>
             <p id="resultMsg"></p>
-            <button class="btn" id="nextTurnBtn">下一题</button>
+            <button class="btn" id="closeModalBtn">知道了</button>
         </div>
     </div>
 
     <script>
-        // 1. 句子库（严格限制只出现“入口”和“路口”，扩展方位和情境）
-        const SENTENCES = [
-            { text: '入口在这里。', target: '入口' },
-            { text: '入口在那里。', target: '入口' },
-            { text: '入口在前面。', target: '入口' },
-            { text: '入口在左边。', target: '入口' },
-            { text: '入口在右边。', target: '入口' },
-            { text: '前面有个入口。', target: '入口' },
-            { text: '这个入口很近。', target: '入口' },
-            { text: '请问入口在哪？', target: '入口' },
-            { text: '他在入口等你。', target: '入口' },
-            { text: '我们从入口进。', target: '入口' },
-            { text: '路口在右边。', target: '路口' },
-            { text: '路口在左边。', target: '路口' },
-            { text: '路口在后面。', target: '路口' },
-            { text: '前面有个路口。', target: '路口' },
-            { text: '那个路口很远。', target: '路口' },
-            { text: '我们在路口见。', target: '路口' },
-            { text: '小心过路口。', target: '路口' },
-            { text: '路口不能停车。', target: '路口' }
-        ];
-
-        // 2. 洗牌队列
-        let sentenceQueue = [];
-        function initSentenceQueue() {
-            sentenceQueue = [...SENTENCES].sort(() => Math.random() - 0.5);
-        }
-        function getNextSentence() {
-            if (sentenceQueue.length === 0) {
-                initSentenceQueue();
-            }
-            return sentenceQueue.pop();
-        }
-
-        // 3. 地鼠肚皮上的词语池（严格使用含有 r/l 的易混淆干扰词）
         const WORDS = [
-            { char: '入口' },
-            { char: '路口' },
-            { char: '热' },
-            { char: '乐' },
-            { char: '肉' },
-            { char: '漏' }
+            { char: '入口', speak: '入口' },
+            { char: '路口', speak: '路口' }
         ];
-        
+
         const HOLE_COUNT = 9;
         let score = 0;
         let timeLeft = 60;
         let gameActive = false;
-        let turnActive = false;
         let timerInterval = null;
-        let currentSentence = null; 
+        let currentTarget = null;
         let activeMoles = [];
+        let remainingTargets = 0;
 
         const gridEl = document.getElementById('grid');
         const startBtn = document.getElementById('startBtn');
@@ -204,22 +172,19 @@
         const timeEl = document.getElementById('time');
         const promptText = document.getElementById('promptText');
         const playSoundBtn = document.getElementById('playSoundBtn');
-        
         const resultModal = document.getElementById('resultModal');
-        const resultTitle = document.getElementById('resultTitle');
         const resultMsg = document.getElementById('resultMsg');
-        const nextTurnBtn = document.getElementById('nextTurnBtn');
+        const closeModalBtn = document.getElementById('closeModalBtn');
 
-        function speakSentence(text) {
+        function speakText(text, rate = 0.8) {
             if (!('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'zh-CN';
-            utterance.rate = 0.85;
-            const voices = window.speechSynthesis.getVoices();
-            const zhVoice = voices.find(v => v.lang.includes('zh') || v.lang.includes('CN'));
-            if (zhVoice) utterance.voice = zhVoice;
-            window.speechSynthesis.speak(utterance);
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = 'zh-CN';
+            u.rate = rate;
+            const zh = window.speechSynthesis.getVoices().find(v => v.lang.includes('zh') || v.lang.includes('CN'));
+            if (zh) u.voice = zh;
+            window.speechSynthesis.speak(u);
         }
 
         function initGrid() {
@@ -241,106 +206,97 @@
 
         function startTurn() {
             if (!gameActive) return;
-            turnActive = true;
             clearMoles();
             resultModal.classList.remove('show');
+            promptText.classList.remove('all-correct');
 
-            currentSentence = getNextSentence();
-
-            promptText.textContent = "🔊 请听句子，找出句中的词语";
+            currentTarget = WORDS[Math.floor(Math.random() * WORDS.length)];
+            // 已按要求修改，不暴露具体词语
+            promptText.textContent = '🔊 敲掉听到的所有词语';
             playSoundBtn.disabled = false;
 
-            let spawnList = [{ char: currentSentence.target, isTarget: true }];
-            
-            while(spawnList.length < 6) {
-                const randomWord = WORDS[Math.floor(Math.random() * WORDS.length)];
-                if (!spawnList.find(w => w.char === randomWord.char)) {
-                    spawnList.push({ ...randomWord, isTarget: false });
-                }
+            const correctCount = Math.floor(Math.random() * 3) + 1;
+            const totalCount = Math.floor(Math.random() * 3) + 4;
+
+            const otherWord = WORDS.find(w => w.char !== currentTarget.char);
+            let spawnList = [];
+            for (let i = 0; i < correctCount; i++) {
+                spawnList.push({ char: currentTarget.char, isTarget: true });
+            }
+            while (spawnList.length < totalCount) {
+                spawnList.push({ char: otherWord.char, isTarget: false });
             }
             spawnList.sort(() => Math.random() - 0.5);
 
-            let availableHoles = Array.from({length: HOLE_COUNT}, (_, i) => i);
-            availableHoles.sort(() => Math.random() - 0.5);
+            let holes = Array.from({ length: HOLE_COUNT }, (_, i) => i).sort(() => Math.random() - 0.5);
             activeMoles = [];
+            remainingTargets = correctCount;
 
-            spawnList.forEach((wordData, idx) => {
-                const holeIdx = availableHoles[idx];
-                const holeEl = gridEl.children[holeIdx];
-                const moleEl = holeEl.querySelector('.mole');
-                const wordEl = moleEl.querySelector('.word');
-                wordEl.textContent = wordData.char;
+            spawnList.forEach((d, idx) => {
+                const hi = holes[idx];
+                const moleEl = gridEl.children[hi].querySelector('.mole');
+                moleEl.querySelector('.word').textContent = d.char;
                 moleEl.classList.add('active');
-                activeMoles[holeIdx] = wordData;
+                activeMoles[hi] = d;
             });
-            
-            setTimeout(() => {
-                speakSentence(currentSentence.text);
-            }, 200);
+
+            setTimeout(() => speakText(currentTarget.speak, 0.8), 200);
         }
 
         function clearMoles() {
             document.querySelectorAll('.mole').forEach(m => {
                 m.classList.remove('active');
-                setTimeout(() => { 
-                    if(!m.classList.contains('active')) m.querySelector('.word').textContent = '';
+                setTimeout(() => {
+                    if (!m.classList.contains('active')) m.querySelector('.word').textContent = '';
                 }, 200);
             });
             activeMoles = [];
+            remainingTargets = 0;
         }
 
-        function handleMoleClick(holeIndex) {
-            if (!gameActive || !turnActive) return;
-            const moleData = activeMoles[holeIndex];
-            if (!moleData) return; 
+        function handleMoleClick(i) {
+            if (!gameActive) return;
+            const d = activeMoles[i];
+            if (!d) return;
 
-            turnActive = false; 
-            const holeEl = gridEl.children[holeIndex];
-            const moleEl = holeEl.querySelector('.mole');
-            
-            resultModal.classList.add('show');
+            const moleEl = gridEl.children[i].querySelector('.mole');
 
-            if (moleData.char === currentSentence.target) {
+            if (d.char === currentTarget.char) {
                 score += 10;
                 scoreEl.textContent = score;
-                resultTitle.textContent = "✅ 答对了！";
-                resultTitle.style.color = "#4caf50";
-                resultMsg.innerHTML = `这句话里是：<br><span class="answer-word">${currentSentence.target}</span>`;
+                moleEl.classList.remove('active');
+                activeMoles[i] = null;
+                remainingTargets--;
+
+                if (remainingTargets === 0) {
+                    promptText.textContent = '✅ 全对！';
+                    promptText.classList.add('all-correct');
+                    speakText(currentTarget.speak, 0.8);
+                    setTimeout(() => {
+                        if (gameActive) startTurn();
+                    }, 900);
+                }
             } else {
                 score = Math.max(0, score - 5);
                 scoreEl.textContent = score;
-                resultTitle.textContent = "❌ 答错了！";
-                resultTitle.style.color = "#f44336";
-                resultMsg.innerHTML = `正确答案是：<br><span class="answer-word">${currentSentence.target}</span>`;
-                moleEl.classList.remove('active');
+                resultMsg.innerHTML = `你敲的是“${d.char}”，<br>要敲的是“${currentTarget.char}”。`;
+                resultModal.classList.add('show');
+                speakText(currentTarget.speak, 0.8);
             }
-
-            speakSentence(currentSentence.text);
         }
 
+        closeModalBtn.addEventListener('click', () => resultModal.classList.remove('show'));
         playSoundBtn.addEventListener('click', () => {
-            if (currentSentence) speakSentence(currentSentence.text);
-        });
-
-        nextTurnBtn.addEventListener('click', () => {
-            if (gameActive) startTurn();
+            if (currentTarget) speakText(currentTarget.speak, 0.8);
         });
 
         if ('speechSynthesis' in window) {
-            window.speechSynthesis.onvoiceschanged = () => {
-                window.speechSynthesis.getVoices();
-            };
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
         }
 
         function startGame() {
             if (gameActive) return;
-            
-            window.speechSynthesis.cancel();
-            const initUtter = new SpeechSynthesisUtterance('开始');
-            initUtter.lang = 'zh-CN';
-            window.speechSynthesis.speak(initUtter);
-
-            initSentenceQueue(); 
+            speakText('开始', 0.9);
 
             score = 0;
             timeLeft = 60;
@@ -361,10 +317,10 @@
 
         function endGame() {
             gameActive = false;
-            turnActive = false;
             clearInterval(timerInterval);
             clearMoles();
-            promptText.textContent = "游戏结束！";
+            promptText.textContent = '游戏结束！';
+            promptText.classList.remove('all-correct');
             playSoundBtn.disabled = true;
             startBtn.disabled = false;
             startBtn.textContent = '🔄 再玩一次';
