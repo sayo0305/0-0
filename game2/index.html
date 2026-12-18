@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ru / lu 四声调听辨 · 打地鼠</title>
+    <title>路 / 入 四声调二选一 · 打地鼠</title>
     <style>
         * { box-sizing: border-box; user-select: none; font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; }
         body { min-height: 100vh; margin: 0; background-color: #f0f4f8; display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -46,8 +46,8 @@
 <body>
 <div class="game-container">
     <div class="header">
-        <h1>ru / lu 四声调听辨 · 打地鼠</h1>
-        <p class="subtitle">把听到的那个拼音地鼠全部敲完</p>
+        <h1>路 / 入 四声调二选一 · 打地鼠</h1>
+        <p class="subtitle">听发音，在正确的声调地鼠中全部敲完</p>
     </div>
     <div class="score-board"><div>得分: <span id="score">0</span></div><div>剩余时间: <span id="time">60</span>s</div></div>
     <div class="game-board">
@@ -59,10 +59,28 @@
 </div>
 <div class="modal-overlay" id="resultModal"><div class="result-card"><h2>❌ 听错了！</h2><p id="resultMsg"></p><button class="btn" id="closeModalBtn">知道了</button></div></div>
 <script>
-    const TARGETS = [
-        { pinyin: 'rú', speak: '如' }, { pinyin: 'rǔ', speak: '乳' }, { pinyin: 'rù', speak: '入' }, { pinyin: 'ròu', speak: '肉' },
-        { pinyin: 'lú', speak: '炉' }, { pinyin: 'lǔ', speak: '鲁' }, { pinyin: 'lù', speak: '路' }, { pinyin: 'lòu', speak: '漏' }
+    // 只练“路(lù)”和“入(rù)”所在的这一组，每局只出现两个声调：正确声调 + 一个干扰声调
+    const GROUPS = {
+        l: [
+            { pinyin: 'lū', speak: '撸' },
+            { pinyin: 'lú', speak: '炉' },
+            { pinyin: 'lǔ', speak: '鲁' },
+            { pinyin: 'lù', speak: '路' }
+        ],
+        r: [
+            { pinyin: 'rū', speak: '入' },
+            { pinyin: 'rú', speak: '如' },
+            { pinyin: 'rǔ', speak: '乳' },
+            { pinyin: 'rù', speak: '入' }
+        ]
+    };
+
+    // 核心目标只取四声：路 lù / 入 rù
+    const CORE_TARGETS = [
+        { pinyin: 'lù', speak: '路', group: 'l' },
+        { pinyin: 'rù', speak: '入', group: 'r' }
     ];
+
     const HOLE_COUNT = 9;
     let score = 0, timeLeft = 60, gameActive = false, timerInterval = null, currentTarget = null, activeMoles = [], remainingTargets = 0;
     const gridEl = document.getElementById('grid'), startBtn = document.getElementById('startBtn'), scoreEl = document.getElementById('score'), timeEl = document.getElementById('time'), promptText = document.getElementById('promptText'), playSoundBtn = document.getElementById('playSoundBtn'), resultModal = document.getElementById('resultModal'), resultMsg = document.getElementById('resultMsg'), closeModalBtn = document.getElementById('closeModalBtn');
@@ -75,6 +93,7 @@
         if (zh) u.voice = zh;
         window.speechSynthesis.speak(u);
     }
+
     function initGrid() {
         gridEl.innerHTML = '';
         for (let i = 0; i < HOLE_COUNT; i++) {
@@ -84,22 +103,31 @@
             hole.appendChild(mole); hole.addEventListener('click', () => handleMoleClick(i)); gridEl.appendChild(hole);
         }
     }
+
     function startTurn() {
         if (!gameActive) return;
         clearMoles(); resultModal.classList.remove('show'); promptText.classList.remove('all-correct');
-        currentTarget = TARGETS[Math.floor(Math.random() * TARGETS.length)];
-        promptText.textContent = '🔊 把听到的所有拼音敲完'; playSoundBtn.disabled = false;
 
-        // 正确数量 1~3 随机
+        // 随机选路 lù 或 入 rù
+        currentTarget = CORE_TARGETS[Math.floor(Math.random() * CORE_TARGETS.length)];
+        promptText.textContent = '🔊 听发音，敲掉正确的声调';
+        playSoundBtn.disabled = false;
+
+        // 从同组里随机挑一个干扰声调（不同于四声目标）
+        const group = GROUPS[currentTarget.group];
+        const distractors = group.filter(g => g.pinyin !== currentTarget.pinyin);
+        const distractor = distractors[Math.floor(Math.random() * distractors.length)];
+
+        // 正确数量 1~3 随机，总地鼠数 4~6
         const correctCount = Math.floor(Math.random() * 3) + 1;
         const totalCount = Math.floor(Math.random() * 3) + 4;
+
         let spawnList = [];
-        for (let i = 0; i < correctCount; i++) spawnList.push({ pinyin: currentTarget.pinyin, speak: currentTarget.speak, isTarget: true });
-        const others = TARGETS.filter(t => t.pinyin !== currentTarget.pinyin).sort(() => Math.random() - 0.5);
-        let oi = 0;
+        for (let i = 0; i < correctCount; i++) {
+            spawnList.push({ pinyin: currentTarget.pinyin, speak: currentTarget.speak, isTarget: true });
+        }
         while (spawnList.length < totalCount) {
-            const d = others[oi % others.length]; oi++;
-            spawnList.push({ pinyin: d.pinyin, speak: d.speak, isTarget: false });
+            spawnList.push({ pinyin: distractor.pinyin, speak: distractor.speak, isTarget: false });
         }
         spawnList.sort(() => Math.random() - 0.5);
 
@@ -110,8 +138,10 @@
             moleEl.querySelector('.word').textContent = d.pinyin;
             moleEl.classList.add('active'); activeMoles[hi] = d;
         });
+
         setTimeout(() => speakText(currentTarget.speak, 0.8), 200);
     }
+
     function clearMoles() {
         document.querySelectorAll('.mole').forEach(m => {
             m.classList.remove('active');
@@ -119,6 +149,7 @@
         });
         activeMoles = []; remainingTargets = 0;
     }
+
     function handleMoleClick(i) {
         if (!gameActive) return;
         const d = activeMoles[i]; if (!d) return;
@@ -137,9 +168,11 @@
             resultModal.classList.add('show'); speakText(currentTarget.speak, 0.8);
         }
     }
+
     closeModalBtn.addEventListener('click', () => resultModal.classList.remove('show'));
     playSoundBtn.addEventListener('click', () => { if (currentTarget) speakText(currentTarget.speak, 0.8); });
     if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
     function startGame() {
         if (gameActive) return; speakText('开始', 0.9);
         score = 0; timeLeft = 60; scoreEl.textContent = score; timeEl.textContent = timeLeft;
@@ -147,12 +180,14 @@
         timerInterval = setInterval(() => { timeLeft--; timeEl.textContent = timeLeft; if (timeLeft <= 0) endGame(); }, 1000);
         startTurn();
     }
+
     function endGame() {
         gameActive = false; clearInterval(timerInterval); clearMoles();
         promptText.textContent = '游戏结束！'; promptText.classList.remove('all-correct');
         playSoundBtn.disabled = true; startBtn.disabled = false; startBtn.textContent = '🔄 再玩一次';
         resultModal.classList.remove('show');
     }
+
     startBtn.addEventListener('click', startGame);
     window.addEventListener('DOMContentLoaded', initGrid);
 </script>
